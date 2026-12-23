@@ -45,7 +45,7 @@ export async function lookOnStart(S, goAbout) {
   if (!MOBILE) return
   try {
     const { getChannel } = await import('../lib/channel.js')
-    if (await getChannel() !== 'sideload') return
+    if (!(await (await import('../lib/channel.js')).selfUpdates())) return
     const { checkForUpdate } = await import('../lib/update.js')
     const info = await checkForUpdate()
     if (!info?.hasUpdate || !takeUpdateNudge(info.latestVersion, __APP_VERSION__)) return

@@ -1,0 +1,66 @@
+/* NagFit's own screens, on openGym's tokens. The bell brings the one new colour. */
+:root{--nag:#ffb224;--nag-dark:#d97f00;--nag-water:#40a9f5}
+.nag-face{flex:none;display:block;transform-origin:50% 12%}
+.nag-face.ring{animation:nag-ring .7s var(--ease) 2}
+@keyframes nag-ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-13deg)}45%{transform:rotate(11deg)}70%{transform:rotate(-6deg)}}
+.nag-ask-top,.nag-calm{display:flex;align-items:center;gap:16px}
+.nag-ask-say,.nag-calm>div{flex:1;min-width:0}
+.nag-ask-t{font-size:var(--fs-title2);font-weight:700;line-height:var(--lh-title);letter-spacing:var(--ls-title);text-wrap:balance}
+.nag-ask-b{color:var(--label-2);font-size:var(--fs-subhead);line-height:1.35;margin-top:4px}
+.nag-calm .btn{margin-top:10px;width:auto}
+.nag-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.nag-btns .btn{flex:1 1 0;width:auto;min-width:max-content;margin:0}
+.nag-btns .btn.ghost{flex:1 1 100%}
+.nag-btns.col{flex-direction:column}
+.nag-btns.col .btn{flex:none;width:100%}
+.nag-ask.compact .nag-ask-top{gap:12px}
+.nag-ask.compact .nag-ask-t{font-size:var(--fs-body)}
+.nag-ask.compact .nag-ask-b{font-size:var(--fs-footnote);margin-top:1px}
+.nag-ask.compact .nag-btns{margin-top:10px}
+.nag-ask.compact .btn{min-height:44px;padding-block:8px;font-size:var(--fs-subhead)}
+.nag-pop{
+  position:fixed;z-index:49;inset-inline:10px;bottom:calc(84px + var(--sab));max-width:520px;margin-inline:auto;
+  background:var(--surface-raised);border:1px solid var(--raised-line);border-radius:var(--r-xl);padding:14px;
+  box-shadow:0 12px 36px rgba(0,0,0,.45);animation:nag-in .32s var(--ease);
+}
+@keyframes nag-in{from{transform:translateY(24px);opacity:0}}
+.nag-photo{display:block;width:64px;height:64px;border-radius:var(--r);object-fit:cover;background:var(--surface-2);flex:none}
+.nag-photo.none{display:flex;align-items:center;justify-content:center;color:var(--label-2);font-size:1.375rem}
+.nag-photo.big{width:100%;height:auto;min-height:160px;max-height:52vh;object-fit:contain}
+.nag-daybar{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}
+.nag-day{font-size:var(--fs-title3);font-weight:600;letter-spacing:var(--ls-title)}
+.nag-day .muted{font-weight:400;font-size:var(--fs-subhead)}
+.nag-daybar .iconbtn:disabled{opacity:.3}
+.nag-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.nag-line-t{font-size:var(--fs-body);font-weight:600}
+.nag-glasses{display:flex;gap:5px;margin-top:12px}
+.nag-glasses span{flex:1;height:30px;border-radius:3px 3px 8px 8px;background:var(--surface-2)}
+.nag-glasses span.full{background:var(--nag-water)}
+.nag-meals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.nag-meal{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:2px;min-width:0}
+.nag-meal .nag-photo{width:100%;height:auto;aspect-ratio:1;margin-bottom:5px}
+.nag-meal.on .nag-photo.none{color:var(--acc-ink)}
+.nag-meal-t{font-size:var(--fs-footnote);font-weight:500;line-height:1.2}
+.nag-meal-s{font-size:var(--fs-caption);color:var(--label-2)}
+.nag-bar{height:10px;border-radius:5px;background:var(--surface-2);overflow:hidden;margin-top:12px}
+.nag-bar span{display:block;height:100%;background:var(--acc);border-radius:5px}
+.nag-week{display:flex;gap:6px;margin-top:12px}
+.nag-week button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--fs-caption);color:var(--label-2);min-width:0}
+.nag-week .n{height:1.2em;font-variant-numeric:tabular-nums}
+.nag-week .track{width:100%;max-width:30px;height:72px;border-radius:7px;background:var(--surface-2);display:flex;align-items:flex-end;overflow:hidden}
+.nag-week .track span{width:100%;background:var(--acc)}
+.nag-week .on .d,.nag-week .on .n{color:var(--label);font-weight:600}
+.nag-log .lrow-i{color:var(--label)}
+.nag-warn{display:flex;gap:12px;align-items:flex-start}
+.nag-warn>.icn{color:var(--nag);font-size:1.5rem;flex:none}
+.nag-warn b{display:block;font-weight:500;margin-bottom:10px}
+.nag-warn .btn{width:auto}
+.nag-hello{text-align:center;padding:18px 0 6px}
+.nag-hello .nag-face{margin:0 auto 14px}
+.nag-hello h1{font-size:var(--fs-large);line-height:1.1;letter-spacing:var(--ls-large);text-wrap:balance;margin-bottom:8px}
+.nag-pad{padding:12px}
+.nag-setup .timef{margin-inline-end:10px}
+.nag-save{margin:26px 0 12px}
+.nag-sheet{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.nag-sheet .nag-btns{align-self:stretch}
+@media (prefers-reduced-motion:reduce){.nag-face.ring,.nag-pop{animation:none}}

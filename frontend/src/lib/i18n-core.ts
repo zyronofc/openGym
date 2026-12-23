@@ -83,6 +83,12 @@ export const dateLocale = (): string => DATE_LOCALES[lang] || 'en-GB'
 export const getVersion = (): number => version
 
 // Translate a source string; {0},{1}… are replaced with args (also on the English fallback).
+// NagFit: the app calls itself by its own name on the phone. Copy about openGym's servers, watch
+// apps, media licence and makers keeps saying openGym, because that is what it is about.
+const OWN_NAME = (import.meta as { env?: Record<string, string> }).env?.VITE_MOBILE === '1'
+const ABOUT_OPENGYM = /server|sync|offline|watch|garmin|zepp|wear|support opengym|self-host|rate opengym|licensed|discord|thank you|is free: no ads|claude|chatgpt|gemini|documents\/opengym|opengym (dark|green|animation|backup)|their own opengym/i
+const ownName = (key: string, v: string) => (OWN_NAME && v.includes('openGym') && !ABOUT_OPENGYM.test(key) ? v.replaceAll('openGym', 'NagFit') : v)
+
 export function t(s: string, ...args: unknown[]): string {
   let v: string | PluralForms = dict[s] || s
   // A plural key (an object of forms, read by tn()) reached through plain t() — a call site
@@ -91,6 +97,7 @@ export function t(s: string, ...args: unknown[]): string {
     const forms = v
     v = (typeof args[0] === 'number' && forms[pluralCategory(args[0])]) || forms.other || forms.many || forms.one || s
   }
+  v = ownName(s, v)
   for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i] as string)
   return v
 }

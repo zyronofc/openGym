@@ -15,9 +15,9 @@ import { Button } from '../components/ui.jsx'
 const COPY = {
   notifications: () => ({
     icon: 'bell',
-    title: t('Never miss the end of a rest'),
-    body: t('openGym can tap you on the shoulder when a rest is over, even with the phone locked in your pocket.'),
-    lines: [t('Rest timer, right on the lock screen'), t('Training reminders, only if you switch them on')],
+    title: 'Let me bother you',
+    body: 'NagFit works through notifications. Say no here and I can only nag you while the app is open.',
+    lines: ['Water, meals, movement and workouts', 'Rest timer, right on the lock screen'],
   }),
   appleHealth: () => ({
     icon: 'heart',

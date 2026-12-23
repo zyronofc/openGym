@@ -47,7 +47,7 @@ export async function gymReminderBuilt() {
 
 // The in-app updater is for the sideloaded APK only.
 export async function selfUpdates() {
-  return (await getChannel()) === 'sideload'
+  return false   // NagFit: openGym's releases are another app, signed with another key
 }
 
 /** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and openGym

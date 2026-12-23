@@ -279,7 +279,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       setAndroid(ok)
       setIos(!ok)
       const channel = ok ? await getChannel() : null
-      const own = channel === 'sideload'
+      const own = false   // NagFit does not update itself from openGym's releases
       setSelfUpdate(own)
       setPlay(channel === 'play')
       setFdroid(channel === 'fdroid' || channel === 'offline')
@@ -1401,7 +1401,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           build there is no address bar and no about box, so without this there is no way to tell
           which build you are running, or whether an update actually installed. */}
       <div className="dim small sp-version">
-        openGym v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
+        NagFit 1.0, a modified version of openGym v{__APP_VERSION__} by Duarte Santos · {t('free & open source (AGPL v3)')}<br />
         <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener"><span>{t('Source code')}</span></a><br />
         {/* Attribution the media licence asks for word for word (agreement §8c), so it is not translated.
             The spans keep each link's words above its neighbours' 44 px tap targets (index.css). */}

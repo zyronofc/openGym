@@ -16,6 +16,10 @@ import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { initBuildCaps } from './lib/channel.js'
 import { startNetLog } from './lib/net-log.js'
 import { applyDisplay } from './lib/display-prefs.js'
+import { listenForTaps } from './lib/nag-phone.js'
+
+// First of all listeners: Android hands the tap that opened the app to whoever asks first.
+listenForTaps()
 
 // App.jsx restores per-route scroll itself; the browser's own attempt races it.
 // A script that dies before the app draws would otherwise leave the boot logo lifting forever.
