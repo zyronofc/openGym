@@ -48,35 +48,110 @@ export function jsonIn(text) {
   if (a < 0 || b <= a) return null
   try { return JSON.parse(s.slice(a, b + 1)) } catch { return null }
 }
-const WHY = { 401: 'Your AI key was refused.', 403: 'Your AI key was refused.', 404: 'That AI model is not available any more. Pick another in Settings, Coach.', 429: 'The AI’s limit for now is used up. Try again later.' }
-export class AiError extends Error {}
+const WHY = { 401: 'Your AI key was refused.', 403: 'Your AI key was refused.', 404: 'That AI model is not available any more. Pick another in Settings, Coach.', 429: 'Your AI key has used up its limit for now. Try again later.' }
+const BUSY = 'The AI’s servers are overloaded right now. Your key is fine.'
+/** `busy`: nothing wrong with the key or the question, only the moment. */
+export class AiError extends Error { constructor(message, { busy = false, status = 0 } = {}) { super(message); this.busy = busy; this.status = status } }
 
-/** Asks and returns the parsed JSON answer. Throws AiError with words for the person. */
-export async function askJson(q, { timeoutMs = 45000, fetcher = nativeFetch, ai, key } = {}) {
-  const cfg = ai || await aiSetup()
-  if (!cfg) throw new AiError('No AI is connected.')
-  const r = requestFor(cfg, key ?? (await getApiKey()) ?? '', q)
+// Worth another model or another moment: overloaded, a limit counted per model, a retired model.
+const PASSING = new Set([404, 408, 429, 500, 502, 503, 504, 529])
+const pause = ms => new Promise(r => setTimeout(r, ms))
+
+/** The models worth trying when one is overloaded: everyday Gemini text models, best first. */
+export function standIns(models, not) {
+  const ver = m => Number((/^gemini-(\d+(?:\.\d+)?)/.exec(m) || [])[1]) || 0
+  const by = re => models.filter(m => re.test(m)).sort((x, y) => ver(y) - ver(x))
+  const flash = by(/^gemini-[\d.]+-flash$/), lite = by(/^gemini-[\d.]+-flash-lite$/)
+  const rest = by(/^gemini-[\d.]+-flash(-lite)?-(preview|\d{3})/).filter(m => !/image|tts|live|audio|embed|native|agent/.test(m))
+  // Newest Flash and newest Flash-Lite run on different capacity, so they take turns.
+  const mixed = flash.flatMap((m, i) => [m, lite[i]]).concat(lite.slice(flash.length), rest).filter(Boolean)
+  return [...new Set(mixed)].filter(m => m !== not).slice(0, 4)
+}
+const lists = new Map()   // key -> models, for as long as the app is open
+/** The models a Gemini key may call. Throws AiError when the key itself is refused. */
+async function geminiModels(ai, key, fetcher) {
+  if (lists.has(key)) return lists.get(key)
+  const base = baseUrlFor('gemini', { providerOptions: ai.baseUrl ? { gemini: { baseUrl: ai.baseUrl } } : {} })
+  let res
+  try { res = await fetcher(endpointUrl(base, '/v1beta/models?pageSize=200'), { method: 'GET', headers: { 'x-goog-api-key': key } }) } catch { return [] }
+  if ([400, 401, 403].includes(res.status)) throw new AiError(WHY[401], { status: res.status })
+  if (!res.ok) return []
+  const d = await res.json().catch(() => null)
+  const models = (d?.models || []).filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, ''))
+  if (models.length) lists.set(key, models)
+  return models
+}
+let worked = null         // { model, at }: the stand-in that answered last goes first for a while
+/** For tests. */
+export const forgetModels = () => { lists.clear(); worked = null }
+
+async function once(cfg, key, q, fetcher, ms) {
+  const r = requestFor(cfg, key, q)
   if (!phoneMayCall(r.url)) throw new AiError('That AI address is not allowed.')
   const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), timeoutMs)
-  let res
-  try { res = await fetcher(r.url, { method: 'POST', headers: r.headers, body: JSON.stringify(r.body), signal: ctl.signal }) } catch { throw new AiError('The AI could not be reached. Check your internet.') } finally { clearTimeout(timer) }
-  if (!res.ok) throw new AiError(WHY[res.status] || `The AI answered with an error (${res.status}).`)
-  const out = jsonIn(r.read(await res.json().catch(() => null)))
-  if (!out) throw new AiError('The AI’s answer made no sense. Try again.')
-  return out
+  let timer
+  const late = new Promise((_, no) => { timer = setTimeout(() => { ctl.abort(); no(new AiError('The AI took too long. Try again.', { busy: true })) }, ms) })
+  try {
+    const res = await Promise.race([late, fetcher(r.url, { method: 'POST', headers: r.headers, body: JSON.stringify(r.body), signal: ctl.signal }).catch(() => { throw new AiError('The AI could not be reached. Check your internet.') })])
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      if (res.status === 400 && /api.?key/i.test(JSON.stringify(body || ''))) throw new AiError(WHY[401], { status: 401 })
+      throw new AiError(res.status >= 500 ? BUSY : WHY[res.status] || `The AI answered with an error (${res.status}).`, { busy: PASSING.has(res.status), status: res.status })
+    }
+    const out = jsonIn(r.read(await Promise.race([late, res.json().catch(() => null)])))
+    if (!out) throw new AiError('The AI’s answer made no sense. Try again.')
+    return out
+  } finally { clearTimeout(timer) }
 }
 
-/** Tries a pasted key and keeps it when it works. Returns the setup; throws AiError otherwise. */
-export async function connectAi(raw, fetcher = nativeFetch) {
+/**
+ * Asks and returns the parsed JSON answer. An overloaded model is not the end: with Gemini the
+ * next model the key may use is tried, then all of them once more after a wait, all of it within
+ * `timeoutMs`. Throws AiError with words for the person.
+ */
+export async function askJson(q, { timeoutMs = 60000, fetcher = nativeFetch, ai, key, wait = pause } = {}) {
+  const cfg = ai || await aiSetup()
+  if (!cfg) throw new AiError('No AI is connected.')
+  const k = key ?? (await getApiKey()) ?? ''
+  const until = Date.now() + timeoutMs
+  const left = () => until - Date.now()
+  const gemini = cfg.provider === 'gemini'
+  const first = gemini && worked && Date.now() - worked.at < 30 * 60000 ? worked.model : cfg.model
+  let models = [first], err = null
+  for (let round = 0; round < 3; round++) {
+    // Longer each time, never in step with everyone else who is retrying.
+    if (round) { const ms = 1500 * 2 ** (round - 1) * (0.8 + Math.random() * 0.4); if (left() < ms + 3000) break; await wait(ms) }
+    for (let i = 0; i < models.length; i++) {
+      if (left() < 1500) break
+      try {
+        const out = await once({ ...cfg, model: models[i] }, k, q, fetcher, Math.min(left(), 40000))
+        if (gemini) worked = models[i] === cfg.model ? null : { model: models[i], at: Date.now() }
+        return out
+      } catch (e) {
+        err = e
+        if (!e.busy) throw e
+        if (gemini && models.length === 1) models = [first, ...(first !== cfg.model ? [cfg.model] : []), ...standIns(await geminiModels(cfg, k, fetcher), first).filter(m => m !== cfg.model)]
+      }
+    }
+  }
+  throw err || new AiError(BUSY, { busy: true })
+}
+
+/**
+ * Tries a pasted key and keeps it when it is good. A good key on a bad day is still a good key:
+ * overloaded servers do not stop it from being saved (`busy` in the answer). Throws AiError.
+ */
+export async function connectAi(raw, fetcher = nativeFetch, o = {}) {
   const key = String(raw || '').trim()
   const provider = providerOfKey(key)
   if (!provider) throw new AiError('That does not look like a Gemini, OpenAI, Claude or OpenRouter key.')
   const ai = { provider, label: HTTP_PROVIDERS[provider].label, model: HTTP_PROVIDERS[provider].defaultModel, baseUrl: null }
-  await askJson({ system: 'Answer with JSON only.', prompt: 'Answer {"ok":true}', maxTokens: 1000 }, { ai, key, fetcher })
+  let busy = false
+  if (provider === 'gemini') await geminiModels(ai, key, fetcher)   // throws when the key is refused
+  try { await askJson({ system: 'Answer with JSON only.', prompt: 'Answer {"ok":true}', maxTokens: 1000 }, { ai, key, fetcher, timeoutMs: 25000, ...o }) } catch (e) { if (!e.busy) throw e; busy = true }
   await setApiKey(key)
   await saveCoachDevice({ mode: 'byok', provider, model: null, baseUrl: null })
-  return ai
+  return { ...ai, busy }
 }
 export const KEY_URL = HTTP_PROVIDERS.gemini.keyUrl
 

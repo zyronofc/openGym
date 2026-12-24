@@ -74,7 +74,7 @@ for p in glob.glob(f'{dec}/res/values*/strings.xml'):
     s = s.replace(f'>{OLD}<', f'>{NEW}<').replace('openGym', 'NagFit')
     open(p, 'w', encoding='utf-8').write(s)
 y = read('apktool.yml')
-y = re.sub(r'versionCode: \d+', 'versionCode: 2', y); y = re.sub(r'versionName: .*', 'versionName: 1.1', y)
+y = re.sub(r'versionCode: \d+', 'versionCode: 3', y); y = re.sub(r'versionName: .*', 'versionName: 1.1.1', y)
 y = y.replace('doNotCompress:\n', 'doNotCompress:\n- mp4\n')
 write('apktool.yml', y)
 c = json.loads(read('assets/capacitor.config.json'))

@@ -90,5 +90,23 @@ export async function countMeal(iso, meal) {
     putFood(iso, meal, food)
     setJob(iso, meal, null)
     return food
-  } catch (e) { setJob(iso, meal, String(e?.message || e)); return null }
+  } catch (e) {
+    if (e?.busy) again.set(jobKey(iso, meal), was.at)
+    setJob(iso, meal, String(e?.message || e) + (e?.busy ? ' I’ll try again by myself while the app is open.' : ''))
+    return null
+  }
+}
+
+// Pictures the AI was too busy for, or that the app was closed on: counted later without asking.
+const again = new Map(), tries = new Map()
+export async function countWaiting(isos, count = countMeal) {
+  const { aiSetup } = await import('./nag-ai.js')
+  if (!await aiSetup()) return
+  for (const iso of isos) for (const [meal, m] of Object.entries(dayOf(useStore.getState().S, iso).meals)) {
+    const k = jobKey(iso, meal), job = useFoodJobs.getState()[k], id = k + m?.at
+    if (!m || m.skipped || m.food || !m.photo || (job && again.get(k) !== m.at) || job === 'busy' || (tries.get(id) || 0) >= 8) continue
+    tries.set(id, (tries.get(id) || 0) + 1)
+    again.delete(k)
+    if (!await count(iso, meal)) return      // still busy: the next one waits for the next round
+  }
 }

@@ -1,4 +1,4 @@
-# NagFit 1.1
+# NagFit 1.1.1
 
 A modified version of openGym 1.4.7 by Duarte Santos (https://github.com/DuarteSantos8/openGym),
 changed on 23 and 24 December 2026. Licence: GNU AGPL v3 or later, like openGym (LICENSE). The exercise

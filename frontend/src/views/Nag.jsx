@@ -288,7 +288,7 @@ function AiSection() {
   if (ai) return <Section title="Food and conversation" footer="Meal pictures, and what you say to the trainer as text, go to this AI. Change or remove it in Settings, Coach."><Row icon="check" title={`Connected to ${ai.label}`} subtitle={ai.model} /></Section>
   const connect = async () => {
     setState('busy')
-    try { const a = await connectAi(key); setKey(''); setState(''); setAi(a); toast('Connected. Send me a meal picture.') } catch (e) { setState(e.message) }
+    try { const a = await connectAi(key); setKey(''); setState(''); setAi(a); toast(a.busy ? 'Key saved. Google is overloaded right now, so I’ll keep trying.' : 'Connected. Send me a meal picture.') } catch (e) { setState(e.message) }
   }
   return <Section title="Food and conversation" footer="With Google’s free tier, Google may use what you send to improve its products. Meal pictures, and what you say to the trainer as text, go to the AI whose key you add.">
     <div className="nag-pad">
