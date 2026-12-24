@@ -1,3 +1,27 @@
+# NagFit
+
+A strict personal trainer for Android that will not leave you alone. NagFit is a modified version of
+[openGym](https://github.com/DuarteSantos8/openGym) by Duarte Santos.
+
+- **Nags you** about water, meals, movement, workouts and sleep, and follows up until you answer.
+- **Trains you out loud.** It announces every set, listens to you, argues when you say "that's enough",
+  and stops at once when something hurts. Speech runs on the phone, in English.
+- **Counts your food** from a picture: calories, protein, carbs, fat and more. This needs your own AI
+  key. Typed meals are counted from a built-in list without one. All numbers are estimates.
+- **Answers fitness questions**, typed or spoken.
+- Keeps openGym's workout plans, logging, exercise library and statistics.
+
+**Install:** get the newest APK from [Releases](https://github.com/zyronofc/openGym/releases) (Android 7
+or newer, 64-bit for the trainer's own voice). Installing over an older NagFit keeps your data.
+
+**Build it yourself, and credits:** [NAGFIT.md](NAGFIT.md). Code under the GNU AGPL v3. The exercise
+pictures and animations are for non-commercial use only, see [NOTICE.md](NOTICE.md).
+
+NagFit is not medical advice. Everything below is openGym's own README, and its badges, downloads and
+links belong to openGym.
+
+---
+
 <div align="center">
 
 <p>

@@ -16,7 +16,10 @@ Speech runs on the phone, in `scripts/nagfit/voice` (one Capacitor plugin) on to
 Food photos, open questions and small talk go to the AI provider whose key the person adds, as
 JSON over HTTPS. Without a key nothing leaves the phone.
 
-What was added: `frontend/src/lib/nag*.js`, `components/Nag*.jsx`, `views/Nag.jsx`, `nag.css`.
+## What was added
+In `frontend/src`: `lib/nag*.js`, `lib/trainer.js`, `lib/ear.js`, `lib/foods.js`, `lib/fitness-answers.js`,
+`components/Nag*.jsx`, `components/Trainer.jsx`, `components/AskTrainer.jsx`, `components/FoodCard.jsx`,
+`views/Nag.jsx` and `nag.css`. The blue theme is in `index.css`.
 
 ## Build
     git clone -b nagfit https://github.com/zyronofc/openGym && cd openGym
