@@ -75,7 +75,7 @@ for p in glob.glob(f'{dec}/res/values*/strings.xml'):
     open(p, 'w', encoding='utf-8').write(s)
 y = read('apktool.yml')
 y = re.sub(r'versionCode: \d+', 'versionCode: 2', y); y = re.sub(r'versionName: .*', 'versionName: 1.1', y)
-y = y.replace('doNotCompress:\n', 'doNotCompress:\n- mp4\n- onnx\n')
+y = y.replace('doNotCompress:\n', 'doNotCompress:\n- mp4\n')
 write('apktool.yml', y)
 c = json.loads(read('assets/capacitor.config.json'))
 c.update(appId=NEW, appName='NagFit')
