@@ -1,9 +1,20 @@
-# NagFit 1.0
+# NagFit 1.1
 
 A modified version of openGym 1.4.7 by Duarte Santos (https://github.com/DuarteSantos8/openGym),
-changed on 23 December 2026. Licence: GNU AGPL v3 or later, like openGym (LICENSE). The exercise
+changed on 23 and 24 December 2026. Licence: GNU AGPL v3 or later, like openGym (LICENSE). The exercise
 pictures and animations are Gym visual's, licensed for openGym and unmodified non-commercial forks
 of it only (NOTICE.md): do not sell this app.
+
+## The trainer's voice
+Speech runs on the phone, in `scripts/nagfit/voice` (one Capacitor plugin) on top of:
+- sherpa-onnx 1.13.8 (k2-fsa, Apache-2.0) with ONNX Runtime (Microsoft, MIT)
+- Whisper base.en (OpenAI, MIT) to understand speech, Silero VAD (MIT) to notice it
+- the Piper voice "joe" (en_US, medium; recordings CC0, NabuCasa/voice-datasets), pronounced by
+  espeak-ng (GPL-3.0-or-later)
+`scripts/nagfit/build-voice.sh` lists where to get them. The models are not in this repository.
+
+Food photos, open questions and small talk go to the AI provider whose key the person adds, as
+JSON over HTTPS. Without a key nothing leaves the phone.
 
 What was added: `frontend/src/lib/nag*.js`, `components/Nag*.jsx`, `views/Nag.jsx`, `nag.css`.
 

@@ -1,0 +1,1 @@
+package com.getcapacitor; public class Plugin { public android.content.Context getContext(){return null;} public PermissionState getPermissionState(String a){return null;} protected void notifyListeners(String e, JSObject d){} protected void handleOnPause(){} protected void handleOnDestroy(){} }

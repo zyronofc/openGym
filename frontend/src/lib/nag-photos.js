@@ -64,6 +64,14 @@ export async function mealPhotoUrl(id) {
     return url
   } catch { return null }
 }
+/** The JPEG as base64, for the AI the person connected. Null when it is gone. */
+export async function mealPhotoBase64(id) {
+  try {
+    if (MOBILE) { const { F, directory } = await fs(); return String((await F.readFile({ path: `${DIR}/${id}.jpg`, directory })).data) }
+    const blob = await tx('readonly', s => s.get(id))
+    return blob ? await asBase64(blob) : null
+  } catch { return null }
+}
 export async function dropMealPhoto(id) {
   urls.delete(id)
   try {

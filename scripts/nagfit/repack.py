@@ -3,19 +3,20 @@
 
   java -jar apktool.jar d -s -o dec openGym-1.4.7.apk          # the official release, checksum verified
   (cd frontend && VITE_MOBILE=1 npx vite build && node ../scripts/catalogue/stage-media.mjs dist)
-  python3 scripts/nagfit/repack.py dec frontend/dist
+  scripts/nagfit/build-voice.sh ... voice                      # the trainer's voice and ears
+  python3 scripts/nagfit/repack.py dec frontend/dist voice
   java -jar apktool.jar b dec -o nagfit.apk                    # then zipalign and apksigner
 
-The native code is openGym's, unchanged. With the Android SDK at hand, the ordinary Gradle build
+The native code is openGym's, unchanged, plus one plugin of our own (voice/com/nagfit/ear). With the Android SDK at hand, the ordinary Gradle build
 works as well: set applicationId to com.nagfit.app and copy the resources this script writes.
 """
 import glob, io, json, os, re, shutil, sys
 import cairosvg
 from PIL import Image
 
-dec, dist = sys.argv[1:3]
+dec, dist, voice = sys.argv[1:4]
 OLD, NEW = 'ch.duartesantos.opengym', 'com.nagfit.app'
-BG = '#241803'
+BG = '#0b3fae'
 BELL = '''<circle cx="50" cy="12" r="6" fill="#d97f00"/>
 <path d="M50 14C27 14 22 33 21 52C20.5 66 16 71 11 77Q10 82 16 82H84Q90 82 89 77C84 71 79.5 66 79 52C78 33 73 14 50 14Z" fill="#ffb224"/>
 <path d="M40 86Q50 98 60 86Z" fill="#d97f00"/><circle cx="39" cy="48" r="5" fill="#231300"/><circle cx="61" cy="48" r="5" fill="#231300"/>
@@ -41,7 +42,7 @@ for f in glob.glob(f'{dec}/res/mipmap-*dpi/ic_launcher*.png'):
     open(f, 'wb').write(data)
 for f in glob.glob(f'{dec}/res/drawable*/splash.png'):
     w, h = Image.open(f).size
-    Image.open(io.BytesIO(svg(w, h, min(w, h) * .3, '#0c0e12'))).convert('RGB').save(f)
+    Image.open(io.BytesIO(svg(w, h, min(w, h) * .3, '#050b18'))).convert('RGB').save(f)
 for n in ('ic_launcher', 'ic_launcher_round'):
     p = f'res/mipmap-anydpi-v26/{n}.xml'; s = read(p)
     s = re.sub(r'<background>.*?</background>', '<background android:drawable="@color/nagfit_icon_background" />', s, flags=re.S)
@@ -73,13 +74,22 @@ for p in glob.glob(f'{dec}/res/values*/strings.xml'):
     s = s.replace(f'>{OLD}<', f'>{NEW}<').replace('openGym', 'NagFit')
     open(p, 'w', encoding='utf-8').write(s)
 y = read('apktool.yml')
-y = re.sub(r'versionCode: \d+', 'versionCode: 1', y); y = re.sub(r'versionName: .*', 'versionName: 1.0', y)
-y = y.replace('doNotCompress:\n', 'doNotCompress:\n- mp4\n')
+y = re.sub(r'versionCode: \d+', 'versionCode: 2', y); y = re.sub(r'versionName: .*', 'versionName: 1.1', y)
+y = y.replace('doNotCompress:\n', 'doNotCompress:\n- mp4\n- onnx\n')
 write('apktool.yml', y)
 c = json.loads(read('assets/capacitor.config.json'))
 c.update(appId=NEW, appName='NagFit')
 c['plugins']['LocalNotifications'] = {'smallIcon': 'ic_stat_nag', 'iconColor': '#FFB224'}
 write('assets/capacitor.config.json', json.dumps(c, indent='\t'))
+
+# --- the trainer's voice engine: its code as one more dex, its libraries (64-bit phones), its models
+nth = len(glob.glob(f'{dec}/classes*.dex')) + 1
+shutil.copy(f'{voice}/classes.dex', f'{dec}/classes{nth}.dex')
+for f in glob.glob(f'{voice}/lib/arm64-v8a/*.so'): shutil.copy(f, f'{dec}/lib/arm64-v8a/')
+shutil.copytree(f'{voice}/nag', f'{dec}/assets/nag')
+pl = json.loads(read('assets/capacitor.plugins.json'))
+pl.append({'pkg': 'nagfit-ear', 'classpath': 'com.nagfit.ear.NagEarPlugin'})
+write('assets/capacitor.plugins.json', json.dumps(pl, indent='\t'))
 
 # --- the web build. openGym's own higher-resolution media go: a fork may only carry the 180 px ones.
 pub = f'{dec}/assets/public'

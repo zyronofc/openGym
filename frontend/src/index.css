@@ -147,8 +147,17 @@
    glyph on a green tile turns dark with it (--on-green, below). In the light theme the fill steps to
    #84cc16, the next shade of the same lime, which still reads on white, and text takes #4a7a0e
    (4.6:1 on the page, 5.2:1 on a card). */
-:root[data-accent="brand"] { --acc:#a3e635; --acc-2:#84cc16; --on-acc:#0c0e12; --knob-ring:rgba(0,0,0,.28); --green:#a3e635; --on-green:#0c0e12 }
-:root[data-theme="light"][data-accent="brand"] { --acc:#84cc16; --acc-2:#65a30d; --green:#84cc16; --green-ink:#4a7a0e; --win-ink:#4a7a0e }
+/* NagFit: the brand is blue, on navy instead of black. Same roles as above. */
+:root[data-accent="brand"] {
+  --acc:#1f74ff; --acc-2:#1459d1; --on-acc:#ffffff; --acc-ink:#74aeff; --green:#3f8cff; --on-green:#ffffff;
+  --bg:#050b18; --bg-el:#0a1326; --surface:#101c33; --surface-2:#1b2a47; --surface-3:#2a3c5e;
+  --surface-raised:#1a2947; --raised-line:rgba(140,180,255,.16); --sep:rgba(120,155,215,.26); --sep-op:rgba(120,155,215,.18);
+}
+:root[data-theme="light"][data-accent="brand"] {
+  --acc:#0f66f0; --acc-2:#0b4fbd; --acc-ink:#0a56cc; --green:#0f66f0; --green-ink:#0a56cc; --win-ink:#0a56cc;
+  --bg:#eaf1fc; --bg-el:#f4f8ff; --surface:#ffffff; --surface-2:#e3ecfa; --surface-3:#d3e0f5;
+  --surface-raised:#ffffff; --raised-line:rgba(15,60,140,.12); --sep:rgba(40,70,130,.24); --sep-op:rgba(40,70,130,.17);
+}
 /* the other accents: Apple's system colours, so a recolour never looks off-system */
 :root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d; --on-acc:#000 }
 :root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df; --on-acc:#fff }

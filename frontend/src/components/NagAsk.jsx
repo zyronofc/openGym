@@ -9,6 +9,7 @@ import { ATE_SAY } from '../lib/nag-phone.js'
 import { saveMealPhoto, mealPhotoUrl, dropMealPhoto } from '../lib/nag-photos.js'
 import { startPickerSheet } from './StartSheets.jsx'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
+import { countAndSay } from './FoodCard.jsx'
 import NagFace from './NagFace.jsx'
 import { Button, TextField } from './ui.jsx'
 
@@ -39,6 +40,7 @@ export function MealPicker({ iso, meal, label, onDone, children }) {
       if (old) dropMealPhoto(old)
       say(pick([`${label} logged. Now eat it. I’ll check.`, `Got it. I’ll ask if you finished ${label.toLowerCase()} in 20 minutes.`]))
       onDone?.()
+      countAndSay(iso, meal)
     } catch { say('That picture could not be opened. Try another one.') } finally { setBusy(false) }
   }
   return <>
@@ -52,7 +54,7 @@ function TypeMeal({ iso, meal, label, close }) {
   const [v, setV] = useState('')
   const field = useRef(null)
   useSheetKeyboard(field)
-  const save = () => { if (!v.trim()) return; update(s => logMeal(s, iso, meal, { what: v.trim() })); say('Logged. A picture next time.'); close() }
+  const save = () => { if (!v.trim()) return; update(s => logMeal(s, iso, meal, { what: v.trim() })); say('Logged. A picture next time.'); close(); countAndSay(iso, meal) }
   return <div>
     <h3>What did you have for {label.toLowerCase()}?</h3>
     <TextField ref={field} value={v} onChange={e => setV(e.target.value)} placeholder="2 rotis, dal, curd" aria-label="What you ate" />

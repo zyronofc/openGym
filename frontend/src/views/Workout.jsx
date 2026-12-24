@@ -52,6 +52,7 @@ import Elapsed from '../components/Elapsed.jsx'
 import LiveHeartRate from '../components/LiveHeartRate.jsx'
 import LinkSign, { showLinkSign } from '../components/LinkSign.jsx'
 import LiveCard from '../components/LiveCard.jsx'
+import Trainer, { trainerHolds } from '../components/Trainer.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
@@ -2582,6 +2583,21 @@ function ActiveWorkout() {
   // end-of-workout sheet). A row already ticked only takes the numbers.
   const toggleRef = useRef(toggle)
   toggleRef.current = toggle
+  const trainerActions = {
+    tick: reps => {
+      const at = useStore.getState().S.active
+      const pick = [cur, ...at.entries.keys()].find(k => at.entries[k]?.sets.some(x => !x.done))
+      const i = at.entries[pick]?.sets.findIndex(x => !x.done) ?? -1
+      if (i < 0 || isSideSet(at.entries[pick].sets[i])) return
+      if (reps > 0 && !['time', 'cardio'].includes(modeOf(at.entries[pick].target))) mutEntry(pick, en => { if (en.sets[i]) en.sets[i].r = Math.min(reps, 300) })
+      toggleRef.current(pick, i)
+    },
+    pause: () => { if (!isPaused(useStore.getState().S.active)) togglePause() },
+    paused: () => isPaused(useStore.getState().S.active),
+    go: idx => update(s => { if (s.active && s.active.entries[idx]) s.active.cur = idx }),
+    nextAfter: () => { const es = useStore.getState().S.active?.entries || []; const k = es.findIndex((e, x) => x > cur && e.sets.some(r => !r.done)); return k >= 0 ? k : null },
+    finish: () => finishWorkoutSheet({ onDiscard: discardWorkout }),
+  }
   // The time is the watch's: the phone may hear of the set much later (lib/finish-workout.js
   // sessionEnd reads the sets' times). The watch's Finish runs the phone's Finish and save.
   useEffect(() => bindWatchActions({
@@ -2918,7 +2934,7 @@ function ActiveWorkout() {
       {showLinkSign(A, editing, tourSandbox) && <LinkSign />}
       <button className="iconbtn" data-tour="workout-more" aria-label={t('Workout options')} title={t('Workout options')} onClick={openViewMenu}><Icon name="more" /></button>
       <button className="btn primary pill whdr-finish" data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
-        onClick={() => (editing ? finishWorkout() : finishWorkoutSheet({ onDiscard: discardWorkout }))}>{editing ? t('Save') : t('Finish')}</button>
+        onClick={() => { if (editing) finishWorkout(); else if (!trainerHolds()) finishWorkoutSheet({ onDiscard: discardWorkout }) }}>{editing ? t('Save') : t('Finish')}</button>
     </div>
     {/* The volume so far rides at the end of the progress bar (#774): one line that never wraps,
         so a growing number cannot reflow the header the way a third item in the line above did
@@ -2940,6 +2956,8 @@ function ActiveWorkout() {
     </div>}
     {/* The live widget's card, as Settings > Workout > Live widget has it for "In the app". */}
     <LiveCard />
+    {/* NagFit's trainer: talks, listens, and ticks sets through the same toggle as a tap. */}
+    <Trainer actions={trainerActions} />
     {editing && <p className="muted small">{t('Editing a saved workout. Date and duration stay unchanged.')}</p>}
     {A.backfill && <div className="muted small" style={{ marginBottom: 8 }}>{t('Logging a past workout, so no rest timers.')}</div>}
     {/* A note pinned at this gym for every workout here (journal → Pin at a gym): the locker code, "squat rack 3 wobbles". */}

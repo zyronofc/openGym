@@ -11,10 +11,16 @@ import { askExact, askNotifications, nagPermissions, syncNags, tasksOn, testNag 
 import { dropMealPhoto } from '../lib/nag-photos.js'
 import { DEFAULT_CFG, GOALS, LEVELS, WATER_MAX, WATER_MIN, addWater, cfgOf, clearMeal, currentQuestion, dayOf, nagDay, nextQuestion, pausedNow, scoreOf, shiftDay, undoWater } from '../lib/nag.js'
 import NagAsk, { MealPhoto, mealSheet } from '../components/NagAsk.jsx'
+import { DayFood, MealFood } from '../components/FoodCard.jsx'
+import { totalOf } from '../lib/nag-food.js'
+import { aiSetup, connectAi, KEY_URL } from '../lib/nag-ai.js'
+import { trainerOf } from '../lib/trainer.js'
+import { micState, say, wake } from '../lib/ear.js'
+import AskTrainer from '../components/AskTrainer.jsx'
 import NagFace from '../components/NagFace.jsx'
 import { useNow } from '../components/NagPop.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button, Row, Section, Segmented, Stepper, Switch } from '../components/ui.jsx'
+import { Button, Row, Section, Segmented, Stepper, Switch, TextField } from '../components/ui.jsx'
 import '../nag.css'
 
 const clock = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -73,6 +79,7 @@ function Today({ S, cfg }) {
             <div className="nag-ask-b">{next ? `Next: ${next.label.toLowerCase()} at ${clock(next.at)}.` : 'That’s everything for today.'}</div></div></div>}
     </div>
     <PermissionLine />
+    <AskTrainer />
 
     <div className="nag-daybar">
       <button className="iconbtn" aria-label="Previous day" onClick={() => setShown(shiftDay(iso, -1))}><Icon name="chevronLeft" /></button>
@@ -94,6 +101,7 @@ function Today({ S, cfg }) {
       <div className="nag-meals">{cfg.meals.filter(m => m.on !== false || day.meals[m.id]).map(m => <Meal key={m.id} m={m} log={day.meals[m.id]} iso={iso} canLog={iso >= shiftDay(today, -1)} />)}</div>
     </div>
 
+    <DayFood iso={iso} />
     <Moves steps={steps} goal={cfg.steps} sleepMin={vitals?.days?.[iso]?.sleepMin} connected={!!vitals} />
     <Log S={S} iso={iso} day={day} tasks={tasks} cfg={cfg} />
     <Week S={S} today={today} now={real} onPick={d => setShown(d === today ? null : d)} shown={iso} />
@@ -108,6 +116,7 @@ function Meal({ m, log, iso, canLog }) {
       {log.photo && <MealPhoto id={log.photo} alt={m.label} className="big" />}
       <h3>{m.label}</h3>
       <p className="muted">{log.skipped ? 'Skipped' : [log.what, `Logged at ${clock(log.at)}`, ATE[log.ate]].filter(Boolean).join(' · ')}</p>
+      <MealFood iso={iso} meal={m.id} />
       <div className="nag-btns col">
         <Button icon="camera" onClick={() => { close(); mealSheet(iso, m.id, m.label) }}>{log.photo ? 'Replace it' : 'Log it again'}</Button>
         <Button variant="ghost" className="danger" onClick={() => { update(s => clearMeal(s, iso, m.id)); if (log.photo) dropMealPhoto(log.photo); close() }}>Delete this entry</Button>
@@ -117,7 +126,7 @@ function Meal({ m, log, iso, canLog }) {
   return <button type="button" className={'nag-meal' + (log && !log.skipped ? ' on' : '')} onClick={open} disabled={!log && !canLog}>
     {log?.photo ? <MealPhoto id={log.photo} alt="" /> : <span className="nag-photo none"><Icon name={log ? (log.skipped ? 'xmark' : 'check') : 'camera'} /></span>}
     <span className="nag-meal-t">{m.label}</span>
-    <span className="nag-meal-s">{log ? (log.skipped ? 'Skipped' : ATE[log.ate] || 'Eaten?') : m.time}</span>
+    <span className="nag-meal-s">{log ? (log.skipped ? 'Skipped' : log.food ? totalOf(log.food.items, log.ate).kcal + ' kcal' : ATE[log.ate] || 'Eaten?') : m.time}</span>
   </button>
 }
 
@@ -218,6 +227,9 @@ function Setup({ cfg }) {
     nav('/nag', { replace: true })
     window.scrollTo(0, 0)
   }
+  const tr = trainerOf({ nag: { cfg: c } })
+  const train = p => set({ trainer: { ...tr, ...p } })
+  const [trying, setTrying] = useState(false)
   const pause = h => { update(s => { s.nag.cfg = { ...s.nag.cfg, pausedUntil: Date.now() + h * 3600e3 } }); toast('Quiet for now. Rest up.'); nav('/nag', { replace: true }) }
 
   return <div className="narrow nag nag-setup">
@@ -240,6 +252,14 @@ function Setup({ cfg }) {
       <Row title="Ask me about water"><Switch checked={c.water.on} onChange={on => set({ water: { ...c.water, on } })} /></Row>
       {c.water.on && <Row title="Glasses a day"><Stepper value={c.water.target} min={WATER_MIN} max={WATER_MAX} decimal={false} onChange={target => set({ water: { ...c.water, target } })} ariaLabel="Glasses a day" /></Row>}
     </Section>
+    <Section title="Trainer in your workouts" footer="He argues when you want to stop, and never about pain. The voice and the listening run on this phone: nothing you say is recorded or sent as audio.">
+      <Row title="Strict trainer"><Switch checked={tr.on} onChange={on => train({ on })} /></Row>
+      {tr.on && <Row title="Speak out loud"><Switch checked={tr.voice} onChange={voice => train({ voice })} /></Row>}
+      {tr.on && <div className="nag-pad"><div className="small muted" style={{ marginBottom: 8 }}>When to listen</div>
+        <Segmented options={[{ value: 'after', label: 'After he talks' }, { value: 'always', label: 'Always' }, { value: 'button', label: 'Mic button' }]} value={tr.listen} onChange={listen => train({ listen })} /></div>}
+      {tr.on && MOBILE && <Row icon="speaker" title={trying ? 'Loading the voice' : 'Hear him'} onClick={async () => { if (trying) return; setTrying(true); const a = await wake(); setTrying(false); say('Get up. You have sets to do, and I have all day.', useStore.getState().S, tr.speed); if (!a.voice) toast('This phone can’t run the trainer’s own voice, so it uses the phone’s.'); if (a.ear) micState(true) }} />}
+    </Section>
+    <AiSection />
     <Section title="Movement" footer="With a weekly plan, I only ask on the days that have a workout.">
       <Row title="Workout">{c.workout.on && time(c.workout.time, 'Workout', v => set({ workout: { ...c.workout, time: v } }))}<Switch checked={c.workout.on} onChange={on => set({ workout: { ...c.workout, on } })} /></Row>
       <Row title="Get up and move" subtitle="Three times a day"><Switch checked={c.move.on} onChange={on => set({ move: { on } })} /></Row>
@@ -256,4 +276,26 @@ function Setup({ cfg }) {
     </Section>}
     <Button variant="primary" className="nag-save" disabled={busy} onClick={save}>{first ? 'Start nagging me' : 'Save'}</Button>
   </div>
+}
+
+// Counting food from a picture takes an AI, and the person brings the key.
+function AiSection() {
+  const [ai, setAi] = useState(undefined)
+  const [key, setKey] = useState('')
+  const [state, setState] = useState('')
+  useEffect(() => { aiSetup().then(setAi).catch(() => setAi(null)) }, [])
+  if (!MOBILE || ai === undefined) return null
+  if (ai) return <Section title="Food and conversation" footer="Meal pictures, and what you say to the trainer as text, go to this AI. Change or remove it in Settings, Coach."><Row icon="check" title={`Connected to ${ai.label}`} subtitle={ai.model} /></Section>
+  const connect = async () => {
+    setState('busy')
+    try { const a = await connectAi(key); setKey(''); setState(''); setAi(a); toast('Connected. Send me a meal picture.') } catch (e) { setState(e.message) }
+  }
+  return <Section title="Food and conversation" footer="With Google’s free tier, Google may use what you send to improve its products. Meal pictures, and what you say to the trainer as text, go to the AI whose key you add.">
+    <div className="nag-pad">
+      <p style={{ margin: '0 0 10px' }}>To count calories from a picture and answer any fitness question, I need an AI key. Google gives one for free. Without it I count typed meals from a list and know the common questions.</p>
+      <TextField value={key} type="password" autoComplete="off" onChange={e => setKey(e.target.value)} placeholder="Paste your key" aria-label="AI key" />
+      {state && state !== 'busy' && <p className="small" role="alert" style={{ margin: '8px 0 0' }}>{state}</p>}
+      <div className="nag-btns"><Button variant="primary" disabled={!key.trim() || state === 'busy'} onClick={connect}>{state === 'busy' ? 'Checking' : 'Connect'}</Button><Button onClick={() => window.open(KEY_URL, '_blank')}>Get a free key</Button></div>
+    </div>
+  </Section>
 }
